@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AuthorStoreRequest;
+use App\Http\Requests\AuthorUpdateRequest;
 use App\Http\Resources\AuthorCollectionResource;
 use App\Http\Resources\AuthorResource;
 use App\Models\Author;
@@ -13,26 +15,33 @@ use Illuminate\Http\Response;
 
 class AuthorController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(AuthorStoreRequest $request): JsonResponse
     {
         $user = User::query()->first();
 
-       $request->validate([
-            'first_name' => 'required|string',
-            'last_name' => 'required|string',
-            'father_name' => 'required|string',
-            'birth_date' => 'required|string',
-            'biography' => 'required|string',
-            'gender' => 'required|integer|between:1,2',
-            'active' => 'nullable|boolean|in:0,1',
-        ], ['first_name.required' => 'Имя обезательно к заполнению!']);
-
-        $data = array_merge($request->all(), ['user_id' => $user->id]);
+        $data = array_merge($request->validated(), ['user_id' => $user->id]);
         $author = Author::query()->create($data);
 
         return response()->json(
-            ['data' => $author , 'message' => 'Successfully created author!'],
+            ['data' => $author, 'message' => 'Author created successfully!'],
             Response::HTTP_CREATED
+        );
+    }
+
+    public function update(AuthorUpdateRequest $request, Author $author): AuthorResource
+    {
+        $author->update($request->validated());
+
+        return AuthorResource::make($author);
+    }
+
+    public function destroy(Author $author): JsonResponse
+    {
+        $author->delete();
+
+        return response()->json(
+            ['message' => 'Author deleted successfully!'],
+            Response::HTTP_OK
         );
     }
 
